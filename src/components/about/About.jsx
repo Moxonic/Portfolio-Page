@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import SP  from '../../assets/SPOStill.png';
-import SPL from '../../assets/SPstill.jpg';
+import SPL from '../../assets/stageplanner-screenshot.png';
 import WC    from '../../assets/wordcardsScreenshot.png';
 import CT1   from '../../assets/cuetap-list.png';
 import CT2   from '../../assets/cuetap-pads.png';
