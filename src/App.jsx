@@ -3,7 +3,6 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-import Nav from './components/nav/Nav';
 import Header from './components/header/Header';
 import About from './components/about/About.jsx';
 import Contact from './components/contact/Contact';
@@ -27,19 +26,22 @@ const App = () => {
 
     lenis.on('scroll', ScrollTrigger.update);
 
+    /* Shared so sections can ask for a smooth scroll to an element. */
+    window.lenis = lenis;
+
     const tickerFn = (time) => lenis.raf(time * 1000);
     gsap.ticker.add(tickerFn);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
       lenis.destroy();
+      delete window.lenis;
       gsap.ticker.remove(tickerFn);
     };
   }, []);
 
   return (
     <div style={{ background: 'var(--bg)' }}>
-      <Nav />
       <Header />
       <About />
       <Contact />

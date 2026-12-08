@@ -63,97 +63,43 @@
   color: var(--accent);
 }
 
-/* ── Link cards grid ───────────────────────────────────────── */
-.contact-links-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 0.75rem;
-}
-
-/* ── Link card ─────────────────────────────────────────────── */
-.link-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.1rem 1.4rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: background 0.3s ease, border-color 0.3s ease;
-  text-decoration: none;
-}
-
-.link-card:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(212, 168, 75, 0.2);
-}
-
-.link-card__icon-wrap {
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+/* ── Contact icons ─────────────────────────────────────────── */
+.contact-icons {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.3s ease;
+  flex-wrap: wrap;
+  gap: clamp(1.25rem, 4vw, 2.75rem);
+  min-height: 3.6rem; /* holds the row's place before the icons fade in */
 }
 
-.link-card:hover .link-card__icon-wrap {
-  background: rgba(212, 168, 75, 0.15);
-}
-
-.link-card__icon {
-  width: 1rem;
-  height: 1rem;
+.contact-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
   color: var(--text-2);
-  transition: color 0.3s ease;
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
-.link-card:hover .link-card__icon {
+.contact-icon:hover {
+  background: rgba(212, 168, 75, 0.12);
+  border-color: rgba(212, 168, 75, 0.35);
   color: var(--accent);
 }
 
-.link-card__text {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
+.contact-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-.link-card__label {
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 0.15rem;
-  font-weight: 500;
-}
-
-.link-card__value {
-  font-size: 0.88rem;
-  color: var(--text-2);
-  font-weight: 400;
-  transition: color 0.3s ease;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.link-card:hover .link-card__value {
-  color: var(--text);
-}
-
-.link-card__arrow {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  transition: color 0.3s ease, transform 0.2s ease;
-  flex-shrink: 0;
-}
-
-.link-card:hover .link-card__arrow {
-  color: var(--accent);
-  transform: translate(3px, -3px);
+.contact-icon__glyph {
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 /* ── Footer ────────────────────────────────────────────────── */

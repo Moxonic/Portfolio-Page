@@ -48,21 +48,36 @@ export const getAboutVariant = () => {
   return header ? { ...variant, heading: header.slice(0, 120) } : variant;
 };
 
-/* Reads `header` and `about` from path segments like
+/* ── Which work group comes first ───────────────────────────
+   yoursite.com/first:apps puts Apps above Installation & Sound
+   (or yoursite.com/?first=apps). Anything else, or nothing, keeps
+   the default order: Installation & Sound first. It combines with
+   the links above, e.g. yoursite.com/first:apps/about:theatre.   */
+const APPS_FIRST = ['apps', 'app', 'code'];
+
+export const getWorkOrder = () => {
+  const order = ['installation', 'code'];
+  if (typeof window === 'undefined') return order;
+
+  const first = readUrlParams().first.toLowerCase();
+  return APPS_FIRST.includes(first) ? order.reverse() : order;
+};
+
+/* Reads `header`, `about` and `first` from path segments like
    /header:Hi%20Bunny/about:I%20make%20sound (":" or "=" both work)
-   or from ?header=…&about=…. A value runs until the next
-   /header: or /about: segment, so it may itself contain "/".   */
+   or from ?header=…&about=…. A value runs until the next such
+   segment, so it may itself contain "/".                       */
 const readUrlParams = () => {
   const { pathname, search } = window.location;
-  const params = { header: '', about: '' };
+  const params = { header: '', about: '', first: '' };
 
-  const segment = /\/(header|about)(?::|%3A|=)(.*?)(?=\/(?:header|about)(?::|%3A|=)|$)/gi;
+  const segment = /\/(header|about|first)(?::|%3A|=)(.*?)(?=\/(?:header|about|first)(?::|%3A|=)|$)/gi;
   for (const [, name, raw] of pathname.matchAll(segment)) {
-    params[name.toLowerCase()] = decode(raw);
+    params[name.toLowerCase()] = decode(raw).replace(/\/+$/, '');
   }
 
   const query = new URLSearchParams(search);
-  for (const name of ['header', 'about']) {
+  for (const name of ['header', 'about', 'first']) {
     if (!params[name] && query.get(name)) params[name] = query.get(name).trim();
   }
   return params;

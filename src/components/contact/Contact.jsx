@@ -14,33 +14,27 @@ const TopDiagonal = () => (
 );
 
 const LINKS = [
-  { label: 'Email',    value: 'd.soto@gmx.at',          href: 'mailto:d.soto@gmx.at',                                    Icon: MdOutlineEmail, external: false },
+  { label: 'Email',    value: 'd.sotodelgado@outlook.com', href: 'mailto:d.sotodelgado@outlook.com',                            Icon: MdOutlineEmail, external: false },
   { label: 'LinkedIn', value: 'daniel-soto-delgado',     href: 'https://www.linkedin.com/in/daniel-soto-delgado-21368866/', Icon: BsLinkedin,     external: true  },
   { label: 'GitHub',   value: 'Moxonic',                 href: 'https://github.com/Moxonic',                              Icon: BsGithub,       external: true  },
   { label: 'WhatsApp', value: '+47 939 26 209',          href: 'https://wa.me/4793926209',                                Icon: BsWhatsapp,     external: true  },
 ];
 
-/* Hover effects are handled entirely via CSS — no useState needed */
-const LinkCard = ({ link, delay }) => (
+/* Icon only: the label and address live in the tooltip and in the
+   accessible name, so nothing is lost to screen readers. */
+const IconLink = ({ link, delay }) => (
   <motion.a
     href={link.href}
     target={link.external ? '_blank' : undefined}
     rel={link.external ? 'noopener noreferrer' : undefined}
-    className="link-card"
+    className="contact-icon"
+    aria-label={`${link.label}: ${link.value}`}
+    title={`${link.label} · ${link.value}`}
     initial={{ opacity: 0, y: 16 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.5, delay, ease: [0.16, 1, 0.3, 1] }}
   >
-    <div className="link-card__icon-wrap">
-      <link.Icon className="link-card__icon" />
-    </div>
-
-    <div className="link-card__text">
-      <div className="link-card__label">{link.label}</div>
-      <div className="link-card__value">{link.value}</div>
-    </div>
-
-    <span className="link-card__arrow">↗</span>
+    <link.Icon className="contact-icon__glyph" aria-hidden="true" />
   </motion.a>
 );
 
@@ -75,9 +69,9 @@ const Contact = () => {
         </motion.h2>
 
         {inView && (
-          <div className="contact-links-grid">
+          <div className="contact-icons">
             {LINKS.map((link, i) => (
-              <LinkCard key={link.label} link={link} delay={0.3 + i * 0.07} />
+              <IconLink key={link.label} link={link} delay={0.3 + i * 0.07} />
             ))}
           </div>
         )}
