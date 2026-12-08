@@ -1,9 +1,10 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import SP  from '../../assets/SPOStill.png';
 import SPL from '../../assets/SPstill.jpg';
 import WC    from '../../assets/wordcardsScreenshot.png';
-import CT    from '../../assets/cuetapScreenshot.png';
+import CT1   from '../../assets/cuetap-list.png';
+import CT2   from '../../assets/cuetap-pads.png';
 import EM1   from '../../assets/emendo-write.png';
 import EM2   from '../../assets/emendo-flashcard.png';
 import EM3   from '../../assets/emendo-assessment.png';
@@ -11,8 +12,9 @@ import TT1   from '../../assets/timetrail-walk.png';
 import TT2   from '../../assets/timetrail-place.png';
 import MOBI  from '../../assets/MobiGlobe5-1600x1000.jpg';
 import SASSO from '../../assets/sasso-poster.jpg';
-import VB from '../../assets/VoicebookScreenshot.png'
-import { getAboutVariant } from './aboutVariants';
+import VB from '../../assets/voicebook-listen.png'
+import { getAboutVariant, getWorkOrder } from './aboutVariants';
+import Showcase from './Showcase';
 import './about.css';
 
 /* ── Diagonal divider ──────────────────────────────────────────
@@ -34,11 +36,6 @@ const Diagonal = ({ from = '#111111', to = '#080808', dir = 'up' }) => {
     </div>
   );
 };
-
-const RoleBadge = ({ label }) => (
-  <span className="role-badge">{label}</span>
-);
-
 
 /* ── Project data ───────────────────────────────────────────
    `group` places a project in one of the two work carousels.
@@ -94,7 +91,10 @@ const PROJECTS = [
     description:
       'Built for directors who want to control the live sound during rehearsals, small independent theater productions or events.',
     link: 'https://cuetap.netlify.app/',
-    image: CT,
+    images: [
+      { src: CT1, alt: 'CueTap list view: the cues of a show in order, one looping, with a large GO button for the next cue' },
+      { src: CT2, alt: 'CueTap pad view: the same cues as a grid of pads to tap and fire' },
+    ],
     imageStyle: 'phone',
   },
   {
@@ -144,6 +144,26 @@ const PROJECTS = [
     imageStyle: 'phone',
   },
   {
+    id: '10',
+    group: 'installation',
+    title: 'Amusement Park Installations',
+    year: '2019',
+    category: 'Installation Project Management',
+    roles: ['Project Management', 'AV Installation'],
+    /* A list of lines: each one is shown on its own line. */
+    description: [
+      <>
+        As a project manager at{' '}
+        <a href="https://attraktion.com/" target="_blank" rel="noopener noreferrer">Attraktion</a>,
+        I was part of creating unforgettable experiences for amusement parks around the world.
+      </>,
+      'Blue Cube in Denmark has rooms for different themes: an ice room, a volcano room, a submarine story, and a room where a globe seems to float on a water fountain. All of them use light, sound and projection to captivate the visitor and tell a story.',
+      'CineSplash 5D takes that storytelling to a new level by combining moving seats, water fountains, LEDs, lasers and smoke, and has been installed in several parks in China, Indonesia and Saudi Arabia.',
+      'Other installations featured 360° video walls, with the visitors standing on a moving platform. I was also able to take part in the development of a Cirque du Soleil-themed adaptation of the interactive dance installation Playoke for their headquarters in Toronto.',
+    ],
+    embed: { src: 'https://www.youtube.com/embed/8eZfYiCGXQc?rel=0&modestbranding=1' },
+  },
+  {
     id: '06',
     group: 'installation',
     title: 'Eye to Ear',
@@ -152,6 +172,12 @@ const PROJECTS = [
     roles: ['Project Management', 'Product Design', 'Composition', 'Sound Design'],
     description:
       'Conceptualized, managed and composed the interactive soundscape for this award-winning iPad app — designed to let visually impaired visitors experience visual art through sound. Showcased at Kunstforum Wien during the Georgia O\'Keeffe exhibition and recognised with multiple innovation and social-impact awards.',
+    awards: [
+      { name: 'Digital Business Trends Award', year: '2016' },
+      { name: 'IIID Award',                    year: '2017' },
+      { name: 'CCA Golden Venus',              year: '2017' },
+      { name: 'Red Dot Junior Award',          year: '2017' },
+    ],
     embed: { src: 'https://www.youtube.com/embed/6ApGMwgCt_w?rel=0&modestbranding=1' },
   },
   {
@@ -187,401 +213,21 @@ const PROJECTS = [
       'Sound design and sound branding for MEDEL\'s flagship hearing-technology showcase — bridging clinical precision with an immersive, emotional experience for the audience.',
     embed: { src: 'https://www.youtube.com/embed/ydQzgO29ehM?rel=0&modestbranding=1' },
   },
-  {
-    id: '10',
-    group: 'installation',
-    title: 'Amusement Engineering',
-    year: '2016–2019',
-    category: 'Installation Project Management',
-    roles: ['Project Management', 'AV Installation'],
-    description:
-      'Led cross-functional teams through the full lifecycle of amusement-park ride development — from design concept through engineering, construction, technology integration, safety compliance and opening day.',
-    embed: { src: 'https://www.youtube.com/embed/8eZfYiCGXQc?rel=0&modestbranding=1' },
-  },
 ];
 
-/* ── 16:9 embed wrapper ────────────────────────────────────────
-   Cross-origin video iframes swallow the wheel event, so Lenis
-   never gets to scroll the page while the pointer is over one.
-   We render a lightweight click-to-play facade instead: the real
-   iframe is only mounted after the user clicks play, so scrolling
-   works over every video in its default state.                    */
-const posterFor = (src) => {
-  const yt = src.match(/youtube\.com\/embed\/([\w-]+)/);
-  return yt ? `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg` : null;
+/* The two work groups. Their order on the page is set by the link:
+   /first:apps puts Apps on top (see aboutVariants.js). */
+const GROUPS = {
+  installation: { title: 'Installation & Sound', label: 'Installation and sound' },
+  code:         { title: 'Apps',                 label: 'App' },
 };
-
-const withAutoplay = (src) =>
-  `${src}${src.includes('?') ? '&' : '?'}autoplay=1`;
-
-const EmbedBox = ({ src, title, poster }) => {
-  const [playing, setPlaying] = useState(false);
-  const posterUrl = poster || posterFor(src);
-
-  if (playing) {
-    return (
-      <iframe
-        className="project-card__embed"
-        src={withAutoplay(src)}
-        title={title}
-        allow="autoplay; fullscreen; encrypted-media"
-        allowFullScreen
-      />
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      className="embed-box__facade"
-      onClick={() => setPlaying(true)}
-      aria-label={`Play video: ${title}`}
-      style={posterUrl ? { backgroundImage: `url(${posterUrl})` } : undefined}
-    >
-      <span className="embed-box__play" aria-hidden="true">
-        <svg viewBox="0 0 68 48" width="68" height="48">
-          <path
-            className="embed-box__play-bg"
-            d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"
-          />
-          <path d="M45 24 27 14v20z" fill="#fff" />
-        </svg>
-      </span>
-    </button>
-  );
-};
-
-/* ── Project card ───────────────────────────────────────────
-   Every card shares one fixed-ratio media box so cards line up
-   in the carousel. Images are contained, never cropped.
-   `reveal` is off inside a looping rail: cards there scroll in
-   and out constantly, so a per-card entrance would keep firing. */
-const ProjectCard = ({ project, index, reveal = true, muted = false }) => {
-  const ref    = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-60px 0px' });
-
-  const mediaClass = project.imageStyle === 'phone'
-    ? 'project-card__media project-card__media--phone'
-    : 'project-card__media';
-
-  const revealProps = reveal
-    ? {
-        initial: { opacity: 0, y: 36 },
-        animate: inView ? { opacity: 1, y: 0 } : {},
-        transition: { duration: 0.75, delay: index * 0.07, ease: [0.16, 1, 0.3, 1] },
-      }
-    : {};
-
-  return (
-    <motion.article
-      ref={ref}
-      className="project-card"
-      {...revealProps}
-      whileHover={{ y: -5, transition: { duration: 0.3 } }}
-      aria-hidden={muted || undefined}
-    >
-      <div className={mediaClass}>
-        {project.embed && (
-          <EmbedBox src={project.embed.src} poster={project.embed.poster} title={project.title} />
-        )}
-
-        {!project.embed && project.images && (
-          <div className="project-card__gallery">
-            {project.images.map(shot => (
-              <img
-                key={shot.src}
-                src={shot.src}
-                alt={shot.alt}
-                className="project-card__image"
-              />
-            ))}
-          </div>
-        )}
-
-        {!project.embed && !project.images && project.image && (
-          <img src={project.image} alt={project.title} className="project-card__image" />
-        )}
-
-        {!project.embed && !project.images && !project.image && (
-          <div className="project-card__placeholder">
-            <span className="project-card__placeholder-mark" aria-hidden="true">
-              {project.title.slice(0, 2).toUpperCase()}
-            </span>
-            <span className="project-card__placeholder-note">Preview coming soon</span>
-          </div>
-        )}
-      </div>
-
-      <div className="project-card__content">
-        <div className="project-card__roles">
-          {project.roles.map(r => <RoleBadge key={r} label={r} />)}
-        </div>
-
-        <h3 className="project-card__title">{project.title}</h3>
-
-        <div className="project-card__meta">
-          {project.year && (
-            <>
-              <span className="project-card__year">{project.year}</span>
-              <span className="project-card__divider" />
-            </>
-          )}
-          <span className="project-card__category">{project.category}</span>
-        </div>
-
-        <p className="project-card__description">{project.description}</p>
-
-        {project.link && (
-          <a
-            href={project.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="project-card__link"
-            tabIndex={muted ? -1 : undefined}
-          >
-            Try the App <span>→</span>
-          </a>
-        )}
-      </div>
-    </motion.article>
-  );
-};
-
-/* ── Media query hook ──────────────────────────────────────── */
-const useMediaQuery = (query) => {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const onChange = () => setMatches(mql.matches);
-    onChange();
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, [query]);
-
-  return matches;
-};
-
-/* Pixels per second for the drifting rail. */
-const DRIFT_SPEED = 24;
-
-/* ── Horizontal carousel ────────────────────────────────────
-   Desktop only — below 1024px the CSS collapses the track into a
-   plain vertical stack and every loop/drift effect bails out, so
-   mobile sees each project exactly once.
-
-   The loop works by rendering the project list BLOCKS times and
-   wrapping scrollLeft by one block's width. Because the content
-   repeats with that exact period, the jump is invisible. Sitting
-   in the middle block keeps a full block of runway on both sides,
-   which is what makes scrolling work in either direction — and
-   that in turn requires one block to be at least as wide as the
-   viewport, hence the `rep` multiplier below.                   */
-const BLOCKS = 3;
-
-const ProjectCarousel = ({ projects, label, drift = false }) => {
-  const trackRef    = useRef(null);
-  const unitRef     = useRef(0);
-  const isDesktop   = useMediaQuery('(min-width: 1024px)');
-  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-
-  /* How many times the project list is repeated in total. */
-  const [reps, setReps] = useState(BLOCKS);
-  const [paused, setPaused] = useState(false);
-
-  const loop = isDesktop;
-
-  /* Measure one list repetition, then repeat enough of them that a
-     block covers the viewport. Converges in a single extra render:
-     the measured width does not depend on how many copies exist. */
-  useEffect(() => {
-    if (!loop) {
-      unitRef.current = 0;
-      return undefined;
-    }
-
-    const el = trackRef.current;
-    if (!el) return undefined;
-
-    const measure = () => {
-      const cards = el.querySelectorAll(':scope > .project-card');
-      if (cards.length <= projects.length) return;
-
-      const listW = cards[projects.length].offsetLeft - cards[0].offsetLeft;
-      if (!listW) return;
-
-      const rep    = Math.max(1, Math.ceil(el.clientWidth / listW));
-      const needed = rep * BLOCKS;
-
-      if (needed !== reps) {
-        setReps(needed);
-        return;
-      }
-
-      const unit = rep * listW;
-      unitRef.current = unit;
-
-      /* Park in the middle block so there is runway both ways —
-         also re-homes the rail if a resize changed the unit. */
-      el.scrollLeft = unit + (((el.scrollLeft % unit) + unit) % unit);
-    };
-
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [loop, reps, projects.length]);
-
-  /* Keep scrollLeft inside the middle block. */
-  const wrap = useCallback(() => {
-    const el   = trackRef.current;
-    const unit = unitRef.current;
-    if (!el || !unit) return;
-
-    if (el.scrollLeft >= unit * 2) el.scrollLeft -= unit;
-    else if (el.scrollLeft < unit)  el.scrollLeft += unit;
-  }, []);
-
-  /* Slow leftward drift, paused while the pointer is over the rail. */
-  useEffect(() => {
-    if (!drift || !loop || reduceMotion || paused) return undefined;
-
-    const el = trackRef.current;
-    if (!el) return undefined;
-
-    let frame;
-    let last = performance.now();
-    let carry = 0; /* sub-pixel remainder — scrollLeft may round */
-
-    const tick = (now) => {
-      const dt = Math.min(now - last, 100); /* ignore tab-away gaps */
-      last = now;
-
-      carry += (DRIFT_SPEED * dt) / 1000;
-      const px = Math.floor(carry);
-      if (px) {
-        carry -= px;
-        el.scrollLeft += px;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [drift, loop, reduceMotion, paused]);
-
-  const step = (dir) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.querySelector('.project-card');
-    const gap  = parseFloat(getComputedStyle(el).columnGap) || 0;
-    const dist = card ? card.offsetWidth + gap : el.clientWidth * 0.85;
-    el.scrollBy({ left: dir * dist, behavior: 'smooth' });
-  };
-
-  const blocks = loop ? reps : 1;
-  const cards  = [];
-  for (let b = 0; b < blocks; b++) {
-    projects.forEach((project, i) => {
-      cards.push(
-        <ProjectCard
-          key={`${project.id}-${b}`}
-          project={project}
-          index={i}
-          reveal={!loop}
-          muted={b > 0}
-        />
-      );
-    });
-  }
-
-  return (
-    <div
-      className="carousel"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
-    >
-      <div
-        ref={trackRef}
-        className="carousel__track"
-        onScroll={wrap}
-        role="region"
-        aria-label={`${label} projects`}
-        tabIndex={0}
-      >
-        {cards}
-      </div>
-
-      <button
-        type="button"
-        className="carousel__arrow carousel__arrow--prev"
-        onClick={() => step(-1)}
-        aria-label={`Previous ${label} project`}
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" strokeWidth="1.8"
-                strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
-        className="carousel__arrow carousel__arrow--next"
-        onClick={() => step(1)}
-        aria-label={`Next ${label} project`}
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" strokeWidth="1.8"
-                strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-    </div>
-  );
-};
-
-/* ── Project grid ───────────────────────────────────────────
-   Static responsive grid — every project shown once, each card
-   carrying its own staggered reveal. */
-const ProjectGrid = ({ projects, label }) => (
-  <div className="project-grid" role="region" aria-label={`${label} projects`}>
-    {projects.map((project, i) => (
-      <ProjectCard key={project.id} project={project} index={i} />
-    ))}
-  </div>
-);
-
-/* ── Work group ─────────────────────────────────────────────
-   Cards inside a looping rail don't reveal individually (they'd
-   re-fire as the rail scrolls), so the group carries the reveal. */
-const WorkGroup = ({ title, children }) => {
-  const ref    = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-60px 0px' });
-
-  return (
-    <motion.div
-      ref={ref}
-      className="work-section__group"
-      initial={{ opacity: 0, y: 24 }}
-      animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-    >
-      <h2 className="work-section__group-title">{title}</h2>
-      {children}
-    </motion.div>
-  );
-};
-
-const CODE         = PROJECTS.filter(p => p.group === 'code');
-const INSTALLATION = PROJECTS.filter(p => p.group === 'installation');
 
 /* ── About section ─────────────────────────────────────────── */
 const About = () => {
   const introRef    = useRef(null);
   const introInView = useInView(introRef, { once: true, margin: '-60px 0px' });
   const [intro]     = useState(getAboutVariant);
+  const [order]     = useState(getWorkOrder);
 
   return (
     <>
@@ -639,15 +285,21 @@ const About = () => {
       </section>
       )}
 
-      {/* Work */}
+      {/* Work — one tall row per project, grouped. Each group wraps its
+          heading and projects, so the sticky heading lets go exactly
+          where the group ends. */}
       <section id="work" className="work-section">
-        <WorkGroup title="Apps">
-          <ProjectGrid projects={CODE} label="App" />
-        </WorkGroup>
-
-        <WorkGroup title="Installation & Sound">
-          <ProjectCarousel projects={INSTALLATION} label="Installation and sound" drift />
-        </WorkGroup>
+        {order.map(group => (
+          <div key={group} className="work-section__group">
+            <div className="work-section__head work-section__head--sticky">
+              <h2 className="work-section__group-title">{GROUPS[group].title}</h2>
+            </div>
+            <Showcase
+              projects={PROJECTS.filter(p => p.group === group)}
+              label={GROUPS[group].label}
+            />
+          </div>
+        ))}
       </section>
     </>
   );

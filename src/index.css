@@ -38,7 +38,9 @@ body {
   background-color: var(--bg);
   color: var(--text);
   line-height: 1.6;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden would turn <body> into a scroll container
+     and stop the sticky Apps heading from sticking. */
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
