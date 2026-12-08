@@ -18,11 +18,51 @@ const posterFor = (src) => {
   return yt ? `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg` : null;
 };
 
+/* True once the element's project is within about a screen of the
+   viewport. Pictures are fetched then, not at page load. The browser's
+   own loading="lazy" can't do this here: the media waits off to the
+   side, clipped, so the browser would only fetch it mid slide-in. */
+const useNear = (ref) => {
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return undefined;
+    const watcher = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) setNear(true);
+    }, { rootMargin: '100% 0px' });
+    watcher.observe(el.closest('.scene') || el);
+    return () => watcher.disconnect();
+  }, [ref, near]);
+
+  return near;
+};
+
+/* A screenshot that is fetched when its project comes near. With a
+   known pixel size it holds its place on the page before that. */
+const Shot = ({ shot, size }) => {
+  const ref = useRef(null);
+  const near = useNear(ref);
+
+  return (
+    <img
+      ref={ref}
+      src={near ? shot.src : undefined}
+      alt={shot.alt}
+      decoding="async"
+      className={`scene__shot${size ? ' scene__shot--sized' : ''}`}
+      style={size ? { '--w': size[0], '--h': size[1] } : undefined}
+    />
+  );
+};
+
 const withAutoplay = (src) =>
   `${src}${src.includes('?') ? '&' : '?'}autoplay=1`;
 
 const EmbedBox = ({ src, title, poster }) => {
   const [playing, setPlaying] = useState(false);
+  const facadeRef = useRef(null);
+  const near = useNear(facadeRef);
   const posterUrl = poster || posterFor(src);
 
   if (playing) {
@@ -39,11 +79,12 @@ const EmbedBox = ({ src, title, poster }) => {
 
   return (
     <button
+      ref={facadeRef}
       type="button"
       className="embed-box__facade"
       onClick={() => setPlaying(true)}
       aria-label={`Play video: ${title}`}
-      style={posterUrl ? { backgroundImage: `url(${posterUrl})` } : undefined}
+      style={posterUrl && near ? { backgroundImage: `url(${posterUrl})` } : undefined}
     >
       <span className="embed-box__play" aria-hidden="true">
         <svg viewBox="0 0 68 48" width="68" height="48">
@@ -58,7 +99,7 @@ const EmbedBox = ({ src, title, poster }) => {
   );
 };
 
-const SceneMedia = ({ project }) => {
+const SceneMedia = ({ project, sizes }) => {
   if (project.embed) {
     return (
       <div className="scene__frame scene__frame--video">
@@ -77,7 +118,7 @@ const SceneMedia = ({ project }) => {
       style={{ '--shots': shots.length }}
     >
       {shots.map(shot => (
-        <img key={shot.src} src={shot.src} alt={shot.alt} className="scene__shot" />
+        <Shot key={shot.src} shot={shot} size={sizes && sizes.get(shot.src)} />
       ))}
     </div>
   );
@@ -97,7 +138,7 @@ const pad = (n) => String(n).padStart(2, '0');
    scroll with the page.
 
    With reduced motion the media is pinned but does not slide.     */
-const Showcase = ({ projects, label, id }) => {
+const Showcase = ({ projects, label, id, sizes }) => {
   const rootRef = useRef(null);
   const [reduced, setReduced] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -144,38 +185,24 @@ const Showcase = ({ projects, label, id }) => {
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
-      const build = ({ enter, exit }) => {
-        gsap.utils.toArray('.scene').forEach((scene, i) => {
-          const media = scene.querySelector('.scene__media-inner');
-          const text  = scene.querySelector('.scene__text');
-          const side  = i % 2 === 0 ? -1 : 1;   /* media: left first, then right */
-          const off   = { xPercent: side * 130, autoAlpha: 0 };
+      /* Wide screens. The slides are timed off the media's own edges:
+         it finishes sliding in at the moment the top of the text draws
+         level with the media's top edge (having started a quarter of a
+         screen earlier), and starts sliding out when the bottom of the
+         text reaches the media's bottom edge (finishing a quarter of a
+         screen later).
 
-          gsap.fromTo(media, off, {
-            xPercent: 0,
-            autoAlpha: 1,
-            ease: 'power2.out',
-            scrollTrigger: enter(scene, text, media),
-          });
-
-          gsap.fromTo(media, { xPercent: 0, autoAlpha: 1 }, {
-            ...off,
-            ease: 'power2.in',
-            immediateRender: false,
-            scrollTrigger: exit(text, media),
-          });
-        });
-      };
-
-      /* Wide: the slides are timed off the media's own edges. It finishes
-         sliding in at the moment the top of the text draws level with the
-         media's top edge (having started a quarter of a screen earlier), and
-         starts sliding out when the bottom of the text reaches the media's
-         bottom edge (finishing a quarter of a screen later). */
+         Each project has ONE scroll trigger spanning slide-in, hold and
+         slide-out, and the media's position is worked out from where the
+         scroll is inside that span. (Two separate scrubbed tweens on the
+         same element fight over it: after a refresh — images loading, a
+         resize — the slide-out tween would show the media long before
+         its slide-in had begun.) */
       mm.add('(min-width: 900px)', () => {
         const travel = () => window.innerHeight * 0.25;
         const topOf  = (media) => Math.max(0, (window.innerHeight - media.offsetHeight) / 2);
         const baseOf = (media) => topOf(media) + media.offsetHeight;
+        const scenes = gsap.utils.toArray('.scene');
 
         /* The next project's text shares a column with this project's
            media, so it must not arrive before the media has slid out.
@@ -183,7 +210,6 @@ const Showcase = ({ projects, label, id }) => {
            the standard gap: hold + slide-out is half a screen of scroll,
            the standard gap covers 40vh of it. Re-measured on every
            refresh, since images load late and windows resize. */
-        const scenes = gsap.utils.toArray('.scene');
         const space = () => {
           scenes.forEach((scene) => {
             const media = scene.querySelector('.scene__media-inner');
@@ -195,33 +221,63 @@ const Showcase = ({ projects, label, id }) => {
         space();
         ScrollTrigger.addEventListener('refreshInit', space);
 
-        build({
-          enter: (scene, text, media) => ({
+        const easeOut = gsap.parseEase('power2.out');
+        const easeIn  = gsap.parseEase('power2.in');
+
+        scenes.forEach((scene, i) => {
+          const media = scene.querySelector('.scene__media-inner');
+          const text  = scene.querySelector('.scene__text');
+          const side  = i % 2 === 0 ? -1 : 1;   /* media: left first, then right */
+
+          /* Text-top position (px from the top of the screen) at which the
+             slide-in starts. Never before the media is pinned — that is
+             when the text's top sits at its own offset inside the row —
+             or it would drift up the screen while sliding in. */
+          const inFrom = () => Math.min(topOf(media) + travel(), text.offsetTop - 2);
+
+          /* Text-bottom position at which the slide-out starts. A text
+             shorter than its media has its bottom above the media's bottom
+             from the start, so there the slide-out waits until the text has
+             travelled a further quarter of a screen instead. */
+          const outFrom = () => Math.min(
+            baseOf(media),
+            topOf(media) + text.offsetHeight - travel()
+          );
+
+          gsap.set(media, { xPercent: side * 130, autoAlpha: 0 });
+
+          /* 0 = parked off-screen, 1 = in place. */
+          const shownAt = (self) => {
+            const span = self.end - self.start;
+            const y    = self.progress * span;
+            const into = Math.max(1, inFrom() - topOf(media));
+            const out  = Math.max(1, travel());
+
+            if (y <= 0 || y >= span) return 0;
+            if (y < into)            return easeOut(y / into);
+            if (y > span - out)      return 1 - easeIn((y - (span - out)) / out);
+            return 1;
+          };
+
+          const render = (self) => {
+            const shown = shownAt(self);
+            gsap.to(media, {
+              xPercent: side * 130 * (1 - shown),
+              autoAlpha: shown,
+              duration: 0.35,
+              ease: 'power2.out',
+              overwrite: true,
+            });
+          };
+
+          ScrollTrigger.create({
             trigger: text,
-            /* Never before the media is pinned (that is when the text's top
-               sits at its own offset inside the row) — sliding in while
-               the row is still scrolling into place makes it drift. */
-            start: () => `top ${Math.round(Math.min(topOf(media) + travel(), text.offsetTop - 2))}px`,
-            end:   () => `top ${Math.round(topOf(media))}px`,
-            scrub: 0.4,
+            start: () => `top ${Math.round(inFrom())}px`,
+            end:   () => `bottom ${Math.round(outFrom() - travel())}px`,
             invalidateOnRefresh: true,
-          }),
-          /* A text shorter than its media has its bottom above the media's
-             bottom from the start, so there the slide-out waits until the
-             text has travelled a further quarter of a screen instead. */
-          exit: (text, media) => {
-            const from = () => Math.min(
-              baseOf(media),
-              topOf(media) + text.offsetHeight - travel()
-            );
-            return {
-            trigger: text,
-            start: () => `bottom ${Math.round(from())}px`,
-            end:   () => `bottom ${Math.round(from() - travel())}px`,
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-            };
-          },
+            onUpdate: render,
+            onRefresh: render,
+          });
         });
 
         return () => {
@@ -260,7 +316,7 @@ const Showcase = ({ projects, label, id }) => {
         >
           <div className="scene__media">
             <div className="scene__media-inner">
-              <SceneMedia project={project} />
+              <SceneMedia project={project} sizes={sizes} />
             </div>
           </div>
 

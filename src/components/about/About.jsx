@@ -1,4 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion, useInView } from 'framer-motion';
 import SP  from '../../assets/SPOStill.png';
 import SPL from '../../assets/stageplanner-screenshot.png';
@@ -13,6 +15,23 @@ import TT2   from '../../assets/timetrail-place.png';
 import MOBI  from '../../assets/MobiGlobe5-1600x1000.jpg';
 import SASSO from '../../assets/sasso-poster.jpg';
 import VB from '../../assets/voicebook-listen.png'
+
+/* Pixel size of each screenshot, so its place on the page is reserved
+   before the (lazily loaded) file arrives. */
+const IMAGE_SIZES = new Map([
+  [SP,   [331, 689]],
+  [SPL,  [1200, 819]],
+  [WC,   [640, 891]],
+  [CT1,  [360, 781]],
+  [CT2,  [360, 781]],
+  [EM1,  [292, 634]],
+  [EM2,  [295, 631]],
+  [EM3,  [292, 624]],
+  [TT1,  [295, 633]],
+  [TT2,  [297, 634]],
+  [MOBI, [1600, 1000]],
+  [VB,   [296, 636]],
+]);
 import { getAboutVariant, getWorkOrder } from './aboutVariants';
 import Showcase from './Showcase';
 import './about.css';
@@ -164,6 +183,17 @@ const PROJECTS = [
     embed: { src: 'https://www.youtube.com/embed/8eZfYiCGXQc?rel=0&modestbranding=1' },
   },
   {
+    id: '08',
+    group: 'installation',
+    title: 'Sasso San Gottardo',
+    year: '2013',
+    category: 'Museum Sound Design',
+    roles: ['Sound Design', 'AV Installation'],
+    description:
+      'Sasso San Gottardo is a former mountain fortress on the Gotthard Pass in the Swiss Alps, its tunnels and caverns now open as a museum. I designed and installed the immersive audio for seven multimedia exhibits deep inside the rock, each built around its own theme: energy, water, internet security and climate change among them.',
+    embed: { src: 'https://player.vimeo.com/video/126129405?h=dbfddfd934', poster: SASSO },
+  },
+  {
     id: '06',
     group: 'installation',
     title: 'Eye to Ear',
@@ -192,17 +222,6 @@ const PROJECTS = [
     image: MOBI,
   },
   {
-    id: '08',
-    group: 'installation',
-    title: 'Sasso San Gottardo',
-    year: '2013',
-    category: 'Museum Sound Design',
-    roles: ['Sound Design', 'AV Installation'],
-    description:
-      'Designed and installed immersive audio for seven multimedia exhibits inside the historic San Gottardo mountain fortress (Swiss Alps). Themes included energy, water, internet security and climate change.',
-    embed: { src: 'https://player.vimeo.com/video/126129405?h=dbfddfd934', poster: SASSO },
-  },
-  {
     id: '09',
     group: 'installation',
     title: 'MEDEL Triformance',
@@ -228,6 +247,29 @@ const About = () => {
   const introInView = useInView(introRef, { once: true, margin: '-60px 0px' });
   const [intro]     = useState(getAboutVariant);
   const [order]     = useState(getWorkOrder);
+
+  /* The last group's sticky heading fades out just before the diagonal
+     that opens the contact section scrolls into view, so the two are
+     never on screen together. */
+  const lastHeadRef = useRef(null);
+  useEffect(() => {
+    const head = lastHeadRef.current;
+    const divider = document.querySelector('.contact-diagonal');
+    if (!head || !divider) return undefined;
+
+    const apply = (self) => gsap.set(head, { autoAlpha: 1 - self.progress });
+    const trigger = ScrollTrigger.create({
+      trigger: divider,
+      start: 'top 125%',
+      end: 'top 104%',
+      onUpdate: apply,
+      onRefresh: apply,
+    });
+    return () => {
+      trigger.kill();
+      gsap.set(head, { clearProps: 'opacity,visibility' });
+    };
+  }, [order]);
 
   return (
     <>
@@ -289,12 +331,15 @@ const About = () => {
           heading and projects, so the sticky heading lets go exactly
           where the group ends. */}
       <section id="work" className="work-section">
-        {order.map(group => (
+        {order.map((group, i) => (
           <div key={group} className="work-section__group">
-            <div className="work-section__head work-section__head--sticky">
+            <div
+              ref={i === order.length - 1 ? lastHeadRef : undefined}
+              className="work-section__head work-section__head--sticky"
+            >
               <h2 className="work-section__group-title">{GROUPS[group].title}</h2>
             </div>
-            <Showcase
+            <Showcase sizes={IMAGE_SIZES}
               projects={PROJECTS.filter(p => p.group === group)}
               label={GROUPS[group].label}
             />
