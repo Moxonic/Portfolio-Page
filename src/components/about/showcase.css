@@ -261,35 +261,64 @@
    Media and text no longer fit side by side: stack them and let
    both scroll with the page. Nothing pinned, nothing animated.    */
 @media (max-width: 899px) {
+  /* One centred column of text, 34rem at most, with the media between
+     the title block and the description. The text box dissolves
+     (display: contents) so its parts and the media can be ordered
+     together; the outer columns share what is left evenly. */
   .scene,
   .scene--flip {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 0.6rem;
     padding: 2.5rem 1.5rem;
   }
 
-  .scene--flip .scene__media { order: 0; }
+  .scene__text,
+  .scene--flip .scene__text {
+    display: contents;
+  }
 
-  .scene__media {
+  .scene__index,
+  .scene__roles,
+  .scene__title,
+  .scene__meta,
+  .scene__description,
+  .scene__awards,
+  .scene__link {
+    grid-column: 2;
+  }
+
+  .scene__index,
+  .scene__roles,
+  .scene__title,
+  .scene__meta { order: 1; }
+
+  .scene__media,
+  .scene--flip .scene__media {
+    order: 2;
+    grid-column: 1 / -1;
     position: static;
     height: auto;
+    margin: 0.9rem 0;
   }
+
+  .scene__description,
+  .scene__awards,
+  .scene__link { order: 3; }
+
+  .scene__link {
+    justify-self: start;
+    margin-top: 0.3rem;
+    padding: 0.55rem 1rem;
+  }
+
+  .scene__roles { justify-self: start; }
 
   .scene__shot { max-height: 60vh; --shot-h: 60vh; }
   .scene__frame--video { max-width: none; }
 
-  /* Centre the text column so the space left and right is even. */
-  .scene__text,
-  .scene--flip .scene__text {
-    justify-self: center;
-    width: 100%;
-    gap: 0.6rem;
-    margin: 0;
-  }
-
   .scene__title { font-size: clamp(1.7rem, 8vw, 2.4rem); }
   .scene__description { font-size: 0.88rem; line-height: 1.6; }
-  .scene__link { padding: 0.55rem 1rem; }
 }
 
 /* ── Section headings ────────────────────── */

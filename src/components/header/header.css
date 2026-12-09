@@ -138,6 +138,29 @@
   display: block;
 }
 
+/* Narrow screens: the photo stacks above the name, both centred. */
+@media (max-width: 899px) {
+  .hero__content {
+    flex-direction: column-reverse;   /* photo is after the name in the markup */
+    justify-content: center;
+    gap: clamp(1.4rem, 5vh, 2.2rem);
+    text-align: center;
+  }
+
+  .hero__content-left { flex: 0 0 auto; width: 100%; }
+
+  .hero__label-row { justify-content: center; margin-bottom: 1.4rem; }
+  .hero__accent-line { display: none; }   /* it fades to the right only */
+  .hero__name { text-align: center; }
+  .hero__name-span { font-size: clamp(2.6rem, 14vw, 4.6rem); }
+
+  .hero__photo-frame {
+    width: clamp(150px, 42vw, 220px);
+    height: clamp(150px, 42vw, 220px);
+    margin: 0 auto;
+  }
+}
+
 /* ── Bottom bar ────────────────────────────────────────────── */
 .hero__bottom-bar {
   position: absolute;
