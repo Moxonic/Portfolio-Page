@@ -1,0 +1,45 @@
+/* ── Hero waves (WebGL background) ─────────────────────────── */
+.hero-waves {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout paint;
+}
+
+.hero-waves canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* own compositing layer: scrolling moves it without repainting */
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.hero-waves__ax {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: rgba(200, 208, 220, 0.45);
+  will-change: transform;
+}
+
+.hero-waves__readout {
+  position: absolute;
+  top: 6.5rem;
+  right: 4.5rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--text-muted);
+  white-space: pre;
+}
+
+@media (max-width: 900px) {
+  .hero-waves__readout { display: none; }
+}

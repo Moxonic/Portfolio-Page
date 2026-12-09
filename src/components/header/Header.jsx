@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import profilePhoto from '../../assets/CvPhotoDanielSotoDelgado25.jpg';
+import HeroWaves from './HeroWaves';
 import './header.css';
 
 const DISCIPLINES = [
@@ -49,6 +50,9 @@ const Header = () => {
 
   return (
     <section id="header" ref={heroRef} className="hero" onMouseMove={onMove}>
+
+      {/* 3D RGB light waves, WebGL background layer */}
+      <HeroWaves />
 
       {/* Ambient blobs — x/y are MotionValues, must stay in style */}
       <motion.div className="blob blob--gold hero__blob-gold" style={{ x: blobX1, y: blobY1 }} />
