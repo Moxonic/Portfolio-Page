@@ -99,6 +99,14 @@
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
 }
 
+/* A screenshot whose pixel size is known takes its final size before
+   the file has loaded (it loads lazily), so nothing shifts later:
+   natural size at most, and no taller than the limit. */
+.scene__shot--sized {
+  width: min(calc(var(--w) * 1px), calc(var(--shot-h, 72vh) * var(--w) / var(--h)));
+  aspect-ratio: var(--w) / var(--h);
+}
+
 .scene__shots--phone .scene__shot {
   border-radius: 14px;
 }
@@ -267,7 +275,7 @@
     height: auto;
   }
 
-  .scene__shot { max-height: 60vh; }
+  .scene__shot { max-height: 60vh; --shot-h: 60vh; }
   .scene__frame--video { max-width: none; }
 
   /* Centre the text column so the space left and right is even. */

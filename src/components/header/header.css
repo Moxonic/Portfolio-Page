@@ -1,6 +1,7 @@
 /* ── Hero section ──────────────────────────────────────────── */
 .hero {
   position: relative;
+  z-index: 9999;   /* above the page grain, so the waves stay clean */
   height: 100dvh;
   min-height: 620px;
   overflow: hidden;
@@ -10,48 +11,40 @@
   background: var(--bg);
 }
 
-/* ── Blob positions ────────────────────────────────────────── */
-.hero__blob-gold {
+/* ── Background waves ──────────────────────────────────────────
+   Decorative layer behind the content. It is an ordinary part of the
+   hero: it keeps its place relative to the name and photo and scrolls
+   away with them. Nothing repositions it while scrolling. The mask
+   lets it fade out towards the left, where the name sits, and into
+   the bottom bar. */
+.hero__waves {
   position: absolute;
-  bottom: -18%;
-  left: -10%;
-}
-
-.hero__blob-cool {
-  position: absolute;
-  top: -6%;
-  right: -4%;
-}
-
-/* ── Vertical marquee strip ────────────────────────────────── */
-.hero__marquee-strip {
-  position: absolute;
-  right: 2rem;
-  top: 0;
-  bottom: 0;
-  width: 1.2rem;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
-  z-index: 2;
+  z-index: 1;
+  opacity: 0.85;
+  -webkit-mask-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.35), #000 55%),
+    linear-gradient(to bottom, transparent 9%, #000 24%, #000 70%, transparent 96%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.35), #000 55%),
+    linear-gradient(to bottom, transparent 9%, #000 24%, #000 70%, transparent 96%);
+  mask-composite: intersect;
 }
 
-.hero__marquee-inner {
-  writing-mode: vertical-rl;
-  display: flex;
-  gap: 2.5rem;
-  animation: marqueeVertical 28s linear infinite;
-  font-size: 0.55rem;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 500;
+.hero__waves canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.hero__marquee-inner span {
-  white-space: nowrap;
+/* On narrow screens the beam runs straight behind the name: dim it. */
+@media (max-width: 899px) {
+  .hero__waves { opacity: 0.5; }
 }
 
 /* ── Main content ──────────────────────────────────────────── */
@@ -232,11 +225,18 @@
   overflow: hidden;
 }
 
+/* The triangle under the gold line takes the colour of whatever
+   follows the hero: the page background by default, or the About
+   intro's grey when a link has switched that section on. */
 .hero__diagonal-fill {
   position: absolute;
   inset: 0;
-  background: #111111;
+  background: var(--bg);
   clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+.hero:has(+ .about-section) .hero__diagonal-fill {
+  background: #111111;
 }
 
 .hero__diagonal-svg {
@@ -244,13 +244,4 @@
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-@keyframes marqueeVertical {
-  from { transform: translateY(0); }
-  to   { transform: translateY(-50%); }
-}
-
-@media (max-width: 600px) {
-  .hero__marquee-strip { display: none; }
 }

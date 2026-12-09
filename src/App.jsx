@@ -9,16 +9,29 @@ import Contact from './components/contact/Contact';
 
 gsap.registerPlugin(ScrollTrigger);
 
+/* How far (in screen heights) scrolling may run ahead of the page. */
+const MAX_REACH = 0.4;
+
 const App = () => {
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.4,
+      duration: 1.8,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 0.8,
+      wheelMultiplier: 0.55,
       touchMultiplier: 1.5,
+      /* Speed limit: however hard the wheel or touchpad is flicked,
+         the page never aims more than this far ahead of where it is,
+         which caps it at roughly one and a half screens a second. */
+      virtualScroll: (data) => {
+        if (data.event.type !== 'wheel' || data.event.ctrlKey) return true;
+        const reach = window.innerHeight * MAX_REACH;
+        const ahead = lenis.targetScroll - lenis.animatedScroll;
+        data.deltaY = Math.max(-reach - ahead, Math.min(reach - ahead, data.deltaY));
+        return true;
+      },
       // Let the horizontal work carousels handle their own gestures
       // instead of Lenis swallowing the wheel event over them.
       allowNestedScroll: true,

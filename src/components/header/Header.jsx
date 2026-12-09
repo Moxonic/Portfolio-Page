@@ -1,6 +1,7 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import profilePhoto from '../../assets/CvPhotoDanielSotoDelgado25.jpg';
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import profilePhoto from '../../assets/portrait.webp';
+import HeroWaves from './HeroWaves';
 import './header.css';
 
 const DISCIPLINES = [
@@ -12,11 +13,6 @@ const DISCIPLINES = [
   'Creative Technology',
 ];
 
-const MARQUEE_ITEMS = [
-  'Sound', 'Theater', 'Composition', 'Installation', 'Code', 'Concept Development',
-  'Sound', 'Theater', 'Composition', 'Installation', 'Code', 'Concept Development',
-];
-
 const nameWords = [
   { text: 'Daniel',  cls: 'hero__name-span--light' },
   { text: 'Soto',    cls: 'hero__name-span--bold'  },
@@ -24,42 +20,17 @@ const nameWords = [
 ];
 
 const Header = () => {
-  const heroRef = useRef(null);
-  const mouseX  = useMotionValue(0);
-  const mouseY  = useMotionValue(0);
-
-  const spring = { damping: 40, stiffness: 50, mass: 1.5 };
-  const blobX1 = useSpring(useTransform(mouseX, [-1, 1], [-28,  28]), spring);
-  const blobY1 = useSpring(useTransform(mouseY, [-1, 1], [-18,  18]), spring);
-  const blobX2 = useSpring(useTransform(mouseX, [-1, 1], [ 18, -18]), spring);
-  const blobY2 = useSpring(useTransform(mouseY, [-1, 1], [ 12, -12]), spring);
-
   const [tagIdx, setTagIdx] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setTagIdx(i => (i + 1) % DISCIPLINES.length), 2800);
     return () => clearInterval(id);
   }, []);
 
-  const onMove = (e) => {
-    const r = heroRef.current?.getBoundingClientRect();
-    if (!r) return;
-    mouseX.set(((e.clientX - r.left) / r.width  - 0.5) * 2);
-    mouseY.set(((e.clientY - r.top)  / r.height - 0.5) * 2);
-  };
-
   return (
-    <section id="header" ref={heroRef} className="hero" onMouseMove={onMove}>
+    <section id="header" className="hero">
 
-      {/* Ambient blobs — x/y are MotionValues, must stay in style */}
-      <motion.div className="blob blob--gold hero__blob-gold" style={{ x: blobX1, y: blobY1 }} />
-      <motion.div className="blob blob--cool hero__blob-cool" style={{ x: blobX2, y: blobY2 }} />
-
-      {/* Vertical marquee strip */}
-      <div className="hero__marquee-strip">
-        <div className="hero__marquee-inner">
-          {MARQUEE_ITEMS.map((item, i) => <span key={i}>{item}</span>)}
-        </div>
-      </div>
+      {/* Background: three light waves on one beam (see HeroWaves.jsx) */}
+      <HeroWaves />
 
       {/* Main content */}
       <div className="hero__content">
